@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: MauricioPerera/mcp-pack
-          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          ref: '332032c8c88eec6e121119e4a288ebcb9ef46b43'
           path: pack
           persist-credentials: false
       - id: resolve
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: MauricioPerera/mcp-pack
-          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          ref: '332032c8c88eec6e121119e4a288ebcb9ef46b43'
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
@@ -88,10 +88,10 @@ jobs:
 
   validate:
     needs: [check, build]
-    uses: MauricioPerera/mcp-pack/.github/workflows/native.yml@53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6
+    uses: MauricioPerera/mcp-pack/.github/workflows/native.yml@332032c8c88eec6e121119e4a288ebcb9ef46b43
     with:
       artifact_id: ${{ needs.build.outputs.artifact_id }}
-      pack_sha: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+      pack_sha: '332032c8c88eec6e121119e4a288ebcb9ef46b43'
       source: 'https://github.com/modelcontextprotocol/servers'
       revision: ${{ needs.check.outputs.revision }}
       subdir: 'src/memory'
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: MauricioPerera/mcp-pack
-          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          ref: '332032c8c88eec6e121119e4a288ebcb9ef46b43'
           persist-credentials: false
           path: pack
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
