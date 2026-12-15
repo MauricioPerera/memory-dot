@@ -1,0 +1,44 @@
+{
+  "adapter": "node",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "args": [],
+  "compiler": "go1.26.4",
+  "dependencies": {
+    "amd64": {
+      "node_modules/@hono/node-server": "2.1.13",
+      "node_modules/@modelcontextprotocol/core": "2.5.0",
+      "node_modules/@modelcontextprotocol/node": "2.1.2",
+      "node_modules/@modelcontextprotocol/server": "2.5.0",
+      "node_modules/@modelcontextprotocol/server-memory": "2.2.3",
+      "node_modules/@opentelemetry/api": "1.9.1",
+      "node_modules/hono": "4.13.27",
+      "node_modules/zod": "4.6.7"
+    },
+    "arm64": {
+      "node_modules/@hono/node-server": "2.1.13",
+      "node_modules/@modelcontextprotocol/core": "2.5.0",
+      "node_modules/@modelcontextprotocol/node": "2.1.2",
+      "node_modules/@modelcontextprotocol/server": "2.5.0",
+      "node_modules/@modelcontextprotocol/server-memory": "2.2.3",
+      "node_modules/@opentelemetry/api": "1.9.1",
+      "node_modules/hono": "4.13.27",
+      "node_modules/zod": "4.6.7"
+    }
+  },
+  "entry": "mcp-server-memory",
+  "generator": "mcp-pack/0.3.0",
+  "modules": {},
+  "revision": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+  "runtimeSources": {
+    "amd64": "https://registry.npmjs.org/node-linux-x64/-/node-linux-x64-24.24.0.tgz",
+    "arm64": "https://registry.npmjs.org/node-linux-arm64/-/node-linux-arm64-24.24.0.tgz"
+  },
+  "runtimeVersion": "24.24.0",
+  "script": "node_modules/@modelcontextprotocol/server-memory/dist/index.js",
+  "source": "https://github.com/modelcontextprotocol/servers",
+  "subdir": "src/memory",
+  "transport": "stdio"
+}
