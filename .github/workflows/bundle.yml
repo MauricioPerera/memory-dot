@@ -1,0 +1,136 @@
+name: Convert and publish MCP
+on:
+  push:
+    paths: ['.github/workflows/bundle.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: mcp-pack
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.resolve.outputs.changed }}
+      revision: ${{ steps.resolve.outputs.revision }}
+      previous: ${{ steps.resolve.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: published
+          sparse-checkout: /manifest.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MauricioPerera/mcp-pack
+          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          path: pack
+          persist-credentials: false
+      - id: resolve
+        env:
+          SOURCE: 'https://github.com/modelcontextprotocol/servers'
+          INITIAL: '172e0d52ae4add9ce7bbade3bfa842fce34157ce'
+          SUBDIR: 'src/memory'
+          BRANCH: 'main'
+          GIT_TERMINAL_PROMPT: '0'
+        run: python3 -I pack/automation/upstream.py
+
+  build:
+    needs: check
+    if: needs.check.outputs.changed == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MauricioPerera/mcp-pack
+          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.26.4'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: false
+      - name: Package pinned public source and test stdio
+        env:
+          SOURCE: 'https://github.com/modelcontextprotocol/servers'
+          REVISION: ${{ needs.check.outputs.revision }}
+          SUBDIR: 'src/memory'
+          GIT_TERMINAL_PROMPT: '0'
+          TZ: UTC
+        run: |
+          python3 pack.py build "$SOURCE" --ref "$REVISION" --subdir "$SUBDIR" -o dist/bundle
+          python3 pack.py verify dist/bundle
+          test -n "$(sh dist/bundle/mcp list)"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: portable-${{ github.run_attempt }}
+          path: dist/bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  validate:
+    needs: [check, build]
+    uses: MauricioPerera/mcp-pack/.github/workflows/native.yml@53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6
+    with:
+      artifact_id: ${{ needs.build.outputs.artifact_id }}
+      pack_sha: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+      source: 'https://github.com/modelcontextprotocol/servers'
+      revision: ${{ needs.check.outputs.revision }}
+      subdir: 'src/memory'
+
+  publish:
+    needs: [check, build, validate]
+    if: success() && needs.check.outputs.changed == 'true' && needs.build.result == 'success' && needs.validate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: target
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MauricioPerera/mcp-pack
+          ref: '53097ac24f8131db8436a0d9cb6f1fd1b6c5faa6'
+          persist-credentials: false
+          path: pack
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: incoming
+      - name: Validate artifact without running it and publish to this repository
+        env:
+          SOURCE: 'https://github.com/modelcontextprotocol/servers'
+          REVISION: ${{ needs.check.outputs.revision }}
+          PREVIOUS: ${{ needs.check.outputs.previous }}
+          SUBDIR: 'src/memory'
+        run: |
+          python3 -I pack/automation/stage.py incoming target
+          cd target
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -A -- mcp bin tools licenses .gitattributes manifest.json catalog.json SHA256SUMS AGENTS.md README.md
+          git commit -m "Publish verified stdio bundle for $SOURCE at $REVISION"
+          git push origin "HEAD:$GITHUB_REF"
+          echo "Ready for Dot: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
